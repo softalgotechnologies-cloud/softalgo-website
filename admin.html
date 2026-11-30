@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Softalgo — Content admin</title>
+<style>
+  :root{--bg:#0A1A3C;--panel:#0F2450;--line:rgba(150,190,255,.22);--txt:#EAF1FF;--mut:#9DB0CE;--cy:#22D3EE;--ind:#4F46FF}
+  *{box-sizing:border-box}
+  body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt)}
+  .wrap{max-width:920px;margin:0 auto;padding:28px 20px 90px}
+  h1{font-size:22px;margin:0 0 4px}
+  .sub{color:var(--mut);font-size:14px;margin-bottom:22px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px}
+  label{display:block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:12px 0 5px}
+  input,textarea{width:100%;padding:11px 12px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:#fff;font:inherit}
+  input:focus,textarea:focus{outline:none;border-color:var(--cy);background:rgba(34,211,238,.08)}
+  textarea{min-height:78px;resize:vertical}
+  button{cursor:pointer;font:inherit;font-weight:700;border:0;border-radius:9px;padding:11px 18px;background:linear-gradient(100deg,#22D3EE,#3B82F6 45%,#8B5CF6);color:#04060C}
+  button.ghost{background:transparent;color:var(--txt);border:1px solid var(--line)}
+  button.sm{padding:7px 12px;font-size:13px}
+  button.danger{background:transparent;color:#FF8A8A;border:1px solid rgba(255,138,138,.4)}
+  .row{display:flex;gap:12px;flex-wrap:wrap}
+  .row > *{flex:1;min-width:180px}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+  .tabs button{background:rgba(255,255,255,.06);color:var(--txt);border:1px solid var(--line);font-weight:600}
+  .tabs button.on{background:linear-gradient(100deg,#22D3EE,#3B82F6 45%,#8B5CF6);color:#04060C;border-color:transparent}
+  .item{border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px;background:rgba(255,255,255,.03)}
+  .item-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+  .item-head b{font-size:14px}
+  .msg{padding:12px 14px;border-radius:10px;margin-bottom:14px;font-size:14px;display:none}
+  .msg.ok{display:block;background:rgba(34,211,238,.14);border:1px solid rgba(34,211,238,.4);color:#A8F3EA}
+  .msg.err{display:block;background:rgba(255,110,110,.14);border:1px solid rgba(255,110,110,.4);color:#FFC2C2}
+  .hint{color:var(--mut);font-size:13px;margin-top:6px}
+  .hide{display:none !important}
+  .bar{position:fixed;left:0;right:0;bottom:0;background:rgba(10,26,60,.96);border-top:1px solid var(--line);
+       padding:12px 20px;display:flex;justify-content:space-between;align-items:center;gap:14px;backdrop-filter:blur(10px)}
+  .bar .state{color:var(--mut);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Softalgo — content admin</h1>
+  <p class="sub">Edit the site content here. Saving commits to GitHub and Netlify republishes in about a minute.</p>
+
+  <div class="msg" id="msg"></div>
+
+  <!-- login -->
+  <div class="card" id="loginBox">
+    <label for="pw">Admin password</label>
+    <input id="pw" type="password" autocomplete="current-password" placeholder="Enter the password">
+    <p class="hint">This is the password set as ADMIN_PASSWORD in Netlify.</p>
+    <div style="margin-top:16px"><button id="loginBtn">Log in</button></div>
+  </div>
+
+  <!-- editor -->
+  <div id="editor" class="hide">
+    <div class="tabs">
+      <button data-tab="site" class="on">Site details</button>
+      <button data-tab="projects">Projects</button>
+      <button data-tab="reviews">Reviews</button>
+      <button data-tab="posts">Blog posts</button>
+    </div>
+
+    <div id="tab-site"></div>
+    <div id="tab-projects" class="hide"></div>
+    <div id="tab-reviews" class="hide"></div>
+    <div id="tab-posts" class="hide"></div>
+  </div>
+</div>
+
+<div class="bar hide" id="bar">
+  <span class="state" id="state">No changes yet</span>
+  <span>
+    <button class="ghost sm" id="logout">Log out</button>
+    <button id="save">Save &amp; publish</button>
+  </span>
+</div>
+
+<script>
+(function () {
+  var TOKEN = sessionStorage.getItem('softalgo-admin');
+  var data = null;
+  var dirty = false;
+
+  var $ = function (id) { return document.getElementById(id); };
+  function msg(text, kind) {
+    var m = $('msg'); m.className = 'msg ' + kind; m.textContent = text;
+    if (kind === 'ok') setTimeout(function(){ m.className = 'msg'; }, 6000);
+  }
+  function markDirty() { dirty = true; $('state').textContent = 'Unsaved changes'; }
+
+  /* ---------------- login ---------------- */
+  $('loginBtn').onclick = async function () {
+    var pw = $('pw').value;
+    if (!pw) return msg('Enter the password.', 'err');
+    $('loginBtn').disabled = true;
+    try {
+      var r = await fetch('/api/admin', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'login', password: pw })
+      });
+      var j = await r.json();
+      if (!r.ok) throw new Error(j.error || 'Login failed');
+      sessionStorage.setItem('softalgo-admin', j.token);
+      TOKEN = j.token;
+      start();
+    } catch (e) { msg(e.message, 'err'); }
+    $('loginBtn').disabled = false;
+  };
+
+  $('logout').onclick = function () {
+    sessionStorage.removeItem('softalgo-admin');
+    location.reload();
+  };
+
+  /* ---------------- load ---------------- */
+  async function load() {
+    var r = await fetch('/content.json?t=' + Date.now());
+    if (!r.ok) throw new Error('Could not load content.json');
+    data = await r.json();
+    data.site = data.site || {}; data.projects = data.projects || [];
+    data.reviews = data.reviews || []; data.posts = data.posts || [];
+  }
+
+  function field(label, value, oninput, opts) {
+    opts = opts || {};
+    var d = document.createElement('div');
+    var l = document.createElement('label'); l.textContent = label; d.appendChild(l);
+    var el = document.createElement(opts.area ? 'textarea' : 'input');
+    el.value = value == null ? '' : value;
+    if (opts.type) el.type = opts.type;
+    if (opts.placeholder) el.placeholder = opts.placeholder;
+    el.oninput = function () { oninput(el.value); markDirty(); };
+    d.appendChild(el);
+    return d;
+  }
+  function itemCard(title, onRemove) {
+    var box = document.createElement('div'); box.className = 'item';
+    var head = document.createElement('div'); head.className = 'item-head';
+    var b = document.createElement('b'); b.textContent = title; head.appendChild(b);
+    var rm = document.createElement('button'); rm.className = 'danger sm'; rm.textContent = 'Delete';
+    rm.onclick = onRemove; head.appendChild(rm);
+    box.appendChild(head);
+    return box;
+  }
+
+  /* ---------------- site tab ---------------- */
+  function renderSite() {
+    var box = $('tab-site'); box.innerHTML = '';
+    var s = data.site;
+    var card = document.createElement('div'); card.className = 'card';
+    var row1 = document.createElement('div'); row1.className = 'row';
+    row1.appendChild(field('Email', s.email, function (v) { s.email = v; }));
+    row1.appendChild(field('Phone 1 (display)', s.phone1, function (v) { s.phone1 = v; }));
+    row1.appendChild(field('Phone 1 (dial)', s.phone1tel, function (v) { s.phone1tel = v; }));
+    card.appendChild(row1);
+    var row2 = document.createElement('div'); row2.className = 'row';
+    row2.appendChild(field('Phone 2 (display)', s.phone2, function (v) { s.phone2 = v; }));
+    row2.appendChild(field('Phone 2 (dial)', s.phone2tel, function (v) { s.phone2tel = v; }));
+    row2.appendChild(field('WhatsApp number (digits)', s.whatsapp, function (v) { s.whatsapp = v; }));
+    card.appendChild(row2);
+    var row3 = document.createElement('div'); row3.className = 'row';
+    row3.appendChild(field('Office 1', s.office1, function (v) { s.office1 = v; }));
+    row3.appendChild(field('Office 2', s.office2, function (v) { s.office2 = v; }));
+    card.appendChild(row3);
+    var row4 = document.createElement('div'); row4.className = 'row';
+    row4.appendChild(field('LinkedIn URL', s.linkedin, function (v) { s.linkedin = v; }));
+    row4.appendChild(field('Instagram URL', s.instagram, function (v) { s.instagram = v; }));
+    row4.appendChild(field('X URL', s.x, function (v) { s.x = v; }));
+    card.appendChild(row4);
+    box.appendChild(card);
+  }
+
+  /* ---------------- projects ---------------- */
+  function renderProjects() {
+    var box = $('tab-projects'); box.innerHTML = '';
+    data.projects.forEach(function (p, i) {
+      var card = itemCard('Project ' + (i + 1), function () {
+        if (confirm('Delete this project?')) { data.projects.splice(i, 1); markDirty(); renderProjects(); }
+      });
+      card.appendChild(field('Title', p.title, function (v) { p.title = v; }));
+      var r = document.createElement('div'); r.className = 'row';
+      r.appendChild(field('Date', p.date, function (v) { p.date = v; }, { placeholder: 'Jun 2025 – Present' }));
+      r.appendChild(field('Context', p.context, function (v) { p.context = v; }, { placeholder: 'M.Tech project / client work' }));
+      card.appendChild(r);
+      card.appendChild(field('Technologies (comma separated)', (p.tech || []).join(', '),
+        function (v) { p.tech = v.split(',').map(function (x) { return x.trim(); }).filter(Boolean); }));
+      card.appendChild(field('Description (one point per line)', (p.bullets || []).join('\n'),
+        function (v) { p.bullets = v.split('\n').map(function (x) { return x.trim(); }).filter(Boolean); }, { area: true }));
+      box.appendChild(card);
+    });
+    var add = document.createElement('button'); add.className = 'ghost';
+    add.textContent = '+ Add project';
+    add.onclick = function () {
+      data.projects.push({ title: '', date: '', context: '', tech: [], bullets: [] });
+      markDirty(); renderProjects();
+    };
+    box.appendChild(add);
+  }
+
+  /* ---------------- reviews ---------------- */
+  function renderReviews() {
+    var box = $('tab-reviews'); box.innerHTML = '';
+    data.reviews.forEach(function (r, i) {
+      var card = itemCard('Review ' + (i + 1), function () {
+        if (confirm('Delete this review?')) { data.reviews.splice(i, 1); markDirty(); renderReviews(); }
+      });
+      var row = document.createElement('div'); row.className = 'row';
+      row.appendChild(field('Name', r.name, function (v) { r.name = v; }));
+      row.appendChild(field('Company / role', r.company, function (v) { r.company = v; }));
+      row.appendChild(field('Stars (1-5)', r.stars, function (v) { r.stars = Math.max(1, Math.min(5, Number(v) || 5)); }, { type: 'number' }));
+      card.appendChild(row);
+      card.appendChild(field('Review text', r.text, function (v) { r.text = v; }, { area: true }));
+      box.appendChild(card);
+    });
+    var add = document.createElement('button'); add.className = 'ghost';
+    add.textContent = '+ Add review';
+    add.onclick = function () { data.reviews.push({ name: '', company: '', stars: 5, text: '' }); markDirty(); renderReviews(); };
+    box.appendChild(add);
+  }
+
+  /* ---------------- posts ---------------- */
+  function renderPosts() {
+    var box = $('tab-posts'); box.innerHTML = '';
+    data.posts.forEach(function (p, i) {
+      var card = itemCard('Post ' + (i + 1), function () {
+        if (confirm('Delete this post?')) { data.posts.splice(i, 1); markDirty(); renderPosts(); }
+      });
+      card.appendChild(field('Title', p.title, function (v) { p.title = v; }));
+      var r = document.createElement('div'); r.className = 'row';
+      r.appendChild(field('Category', p.category, function (v) { p.category = v; }));
+      r.appendChild(field('Date', p.date, function (v) { p.date = v; }));
+      card.appendChild(r);
+      card.appendChild(field('Short description', p.excerpt, function (v) { p.excerpt = v; }, { area: true }));
+      var r2 = document.createElement('div'); r2.className = 'row';
+      r2.appendChild(field('Link to the article (optional)', p.url, function (v) { p.url = v; }, { placeholder: 'article-2.html' }));
+      r2.appendChild(field('Image file', p.image, function (v) { p.image = v; }, { placeholder: 'blog-1.jpg' }));
+      card.appendChild(r2);
+      box.appendChild(card);
+    });
+    var add = document.createElement('button'); add.className = 'ghost';
+    add.textContent = '+ Add post';
+    add.onclick = function () { data.posts.push({ title: '', category: '', excerpt: '', date: '', url: '', image: 'blog-1.jpg' }); markDirty(); renderPosts(); };
+    box.appendChild(add);
+  }
+
+  /* ---------------- tabs ---------------- */
+  document.querySelectorAll('.tabs button').forEach(function (b) {
+    b.onclick = function () {
+      document.querySelectorAll('.tabs button').forEach(function (x) { x.classList.remove('on'); });
+      b.classList.add('on');
+      ['site', 'projects', 'reviews', 'posts'].forEach(function (t) {
+        $('tab-' + t).classList.toggle('hide', t !== b.dataset.tab);
+      });
+    };
+  });
+
+  /* ---------------- save ---------------- */
+  $('save').onclick = async function () {
+    $('save').disabled = true; $('state').textContent = 'Saving…';
+    try {
+      var r = await fetch('/api/admin', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'save', token: TOKEN, content: data })
+      });
+      var j = await r.json();
+      if (!r.ok) throw new Error(j.error || 'Save failed');
+      dirty = false;
+      $('state').textContent = 'Saved — Netlify is publishing (about a minute)';
+      msg('Saved. The live site updates in about a minute — hard-refresh to see it.', 'ok');
+    } catch (e) {
+      msg(e.message, 'err');
+      $('state').textContent = 'Not saved';
+      if (/expired/i.test(e.message)) { sessionStorage.removeItem('softalgo-admin'); }
+    }
+    $('save').disabled = false;
+  };
+
+  window.addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+  /* ---------------- boot ---------------- */
+  async function start() {
+    try { await load(); }
+    catch (e) { msg(e.message, 'err'); return; }
+    $('loginBox').classList.add('hide');
+    $('editor').classList.remove('hide');
+    $('bar').classList.remove('hide');
+    renderSite(); renderProjects(); renderReviews(); renderPosts();
+  }
+  if (TOKEN) start();
+})();
+</script>
+<script src="content-loader.js" defer></script>
+</body>
+</html>

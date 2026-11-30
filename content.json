@@ -1,0 +1,154 @@
+{
+  "site": {
+    "email": "softalgotechnologies@gmail.com",
+    "phone1": "+91 88499 85144",
+    "phone1tel": "+918849985144",
+    "phone2": "+91 85309 36488",
+    "phone2tel": "+918530936488",
+    "whatsapp": "918530936488",
+    "office1": "Rajasthan, India",
+    "office2": "Kolhapur, Maharashtra, India",
+    "linkedin": "https://www.linkedin.com/in/softalgo-technologies-346430441/",
+    "instagram": "https://www.instagram.com/softalgotechnologies.in/",
+    "x": "https://x.com/softalgoTes07e"
+  },
+  "projects": [
+    {
+      "title": "AI-Based Motor Difficulty Prediction in Cerebral Palsy",
+      "date": "Jun 2025 – Present",
+      "context": "M.Tech (CSE) Academic Master Project",
+      "tech": [
+        "Python",
+        "Machine Learning",
+        "Computer Vision",
+        "Healthcare AI"
+      ],
+      "bullets": [
+        "Developing an AI/ML predictive system assessing motor difficulty in Cerebral Palsy (CP) patients using clinical data.",
+        "Used GMFCS (Gross Motor Function Classification System) as the standardised clinical severity reference.",
+        "Built the complete pipeline: data preprocessing, missing-value handling, normalisation and feature selection.",
+        "Implemented and compared Random Forest, SVM, Logistic Regression and Artificial Neural Networks (ANN).",
+        "Evaluated accuracy, precision, recall, F1-score and confusion matrix to support personalised rehabilitation planning."
+      ]
+    },
+    {
+      "title": "SnapAttend — Attendance Monitoring Mobile App",
+      "date": "Aug 2024 – Present",
+      "context": "Mobile application",
+      "tech": [
+        "Python",
+        "Computer Vision",
+        "Android",
+        "Data Science"
+      ],
+      "bullets": [
+        "Automated attendance tracking using computer-vision models for fast image-based identification.",
+        "Designed for quick classroom or workplace check-in without manual roll calls."
+      ]
+    },
+    {
+      "title": "College Information System",
+      "date": "Mar 2024 – Jun 2024",
+      "context": "Web portal",
+      "tech": [
+        "HTML",
+        "CSS",
+        "JavaScript",
+        "Bootstrap",
+        "PHP",
+        "MySQL"
+      ],
+      "bullets": [
+        "Designed a portal for streamlining student records and institutional database queries.",
+        "Gave staff a single place to look up student information instead of scattered files."
+      ]
+    },
+    {
+      "title": "Progress Tracking Web Service",
+      "date": "Apr 2024 – May 2024",
+      "context": "Web service",
+      "tech": [
+        "HTML",
+        "CSS",
+        "JavaScript",
+        "Bootstrap",
+        "PHP",
+        "MySQL"
+      ],
+      "bullets": [
+        "Developed web service applications tracking progress metrics with secure backend management.",
+        "Progress data stored centrally with authentication around the admin area."
+      ]
+    }
+  ],
+  "posts": [
+    {
+      "title": "Why we work on a Results-as-a-Service model",
+      "category": "Business",
+      "excerpt": "Software subscriptions are easy to buy and hard to measure. Here is how we think about accountability instead.",
+      "date": "Coming soon",
+      "url": "",
+      "image": "blog-1.jpg"
+    },
+    {
+      "title": "What AI automation can actually do for a small business",
+      "category": "AI",
+      "excerpt": "What it does well, where it fails, and how to pick the first process to automate.",
+      "date": "2026",
+      "url": "article-2.html",
+      "image": "blog-2.jpg"
+    },
+    {
+      "title": "Choosing a software partner in a textile town",
+      "category": "Business",
+      "excerpt": "What to ask before you sign, and the three answers that should make you walk away.",
+      "date": "Coming soon",
+      "url": "",
+      "image": "blog-3.jpg"
+    }
+  ],
+  "reviews": [
+    {
+      "name": "Your name",
+      "company": "Your company",
+      "stars": 5,
+      "text": "Your review will appear here.",
+      "pending": true
+    },
+    {
+      "name": "Your name",
+      "company": "Your company",
+      "stars": 5,
+      "text": "Your review will appear here.",
+      "pending": true
+    },
+    {
+      "name": "Your name",
+      "company": "Your company",
+      "stars": 5,
+      "text": "Your review will appear here.",
+      "pending": true
+    },
+    {
+      "name": "Your name",
+      "company": "Your company",
+      "stars": 5,
+      "text": "Your review will appear here.",
+      "pending": true
+    },
+    {
+      "name": "Your name",
+      "company": "Your company",
+      "stars": 5,
+      "text": "Your review will appear here.",
+      "pending": true
+    },
+    {
+      "name": "Your name",
+      "company": "Your company",
+      "stars": 5,
+      "text": "Your review will appear here.",
+      "pending": true
+    }
+  ]
+}
